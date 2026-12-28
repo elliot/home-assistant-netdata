@@ -23,8 +23,7 @@ The Supervisor pulls the repository and its images without credentials, so both 
 
 1. Install the app on a real Home Assistant host. See **Development** in `README.md`.
 2. Make the repository public in **Settings > General**.
-3. Release a new version, which publishes the first signed images. If no release pull request is open, push an empty
-   commit to start one: `git commit --allow-empty -m "chore: release 0.2.0" -m "Release-As: 0.2.0"`.
+3. Release a new version to publish the first signed images. See **Releases**.
 4. Make the `app-netdata`, `amd64-app-netdata` and `aarch64-app-netdata` packages public in their package settings.
 5. Turn on **Private vulnerability reporting**, **Secret scanning** and **Push protection** in **Settings > Advanced
    Security**. In **Settings > Actions > General**, require approval for all external contributors.
@@ -34,15 +33,18 @@ The Supervisor pulls the repository and its images without credentials, so both 
 
 ## Releases
 
-[release-please](https://github.com/googleapis/release-please) prepares each release from the commit messages:
+Releases are automatic. Every push to `main` with a `fix:` or `feat:` commit that changes files in `netdata/` starts one:
 
-1. Push commits that change files in `netdata/` to `main`. `fix:` raises the patch version, and `feat:` or a breaking
-   change raises the minor version. Other types do not start a release.
-2. release-please opens a pull request with the new version and changelog. It updates it with every push.
-   You can edit the changelog there, but the next push overwrites your edits.
-3. Merge the pull request. CI runs the tests, publishes the images to GHCR, and then creates the tag and GitHub release.
+1. CI runs the tests.
+2. [release-please](https://github.com/googleapis/release-please) opens a pull request with the new version and
+   changelog, and CI merges it. `fix:` raises the patch version. `feat:` or a breaking change raises the minor version.
+3. CI runs the tests again, publishes the images to GHCR, and then creates the tag and GitHub release.
 
-GitHub does not run CI on the release pull request itself. Published versions are never overwritten.
+The changelog comes from the commit messages, so write them for users. Published versions are never overwritten.
+If step 3 fails, users see an update that they cannot install yet. Rerun the failed jobs, or push a fix.
+
+To release without such a commit, push an empty one:
+`git commit --allow-empty -m "chore: release 0.2.0" -m "Release-As: 0.2.0"`.
 
 Images are not signed while the repository is private, because signing records its name in Sigstore's public log.
 

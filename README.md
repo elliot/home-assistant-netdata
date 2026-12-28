@@ -10,7 +10,7 @@ Home Assistant app repository for [Netdata](https://www.netdata.cloud/), a real-
 ## Dependency updates
 
 [Renovate](https://docs.renovatebot.com/) raises updates on the first and third Monday of the month. A Netdata update
-also becomes part of the next release.
+is released when you merge it.
 
 ## Development
 

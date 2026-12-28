@@ -68,6 +68,18 @@ script run as root.
 The app does not ask for Docker API access or full hardware access. An AppArmor profile stops it from mounting
 file systems anywhere except at `/sys/fs/cgroup`, where it needs a view of the host's control groups.
 
+### Verifying the image
+
+Each image comes with signed proof of the commit and the CI run that built it. To check it, use the
+[GitHub CLI](https://cli.github.com/) with the version you have installed:
+
+```shell
+gh attestation verify oci://ghcr.io/elliot/app-netdata:0.1.3 \
+  --repo elliot/home-assistant-netdata --source-ref refs/heads/main
+```
+
+Images before 0.1.3 do not have this. Home Assistant does not check it for you.
+
 ## Limitations
 
 - Docker health status is not available, because it needs the Docker API.

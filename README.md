@@ -22,4 +22,5 @@ on a copy of the Supervisor's network. On Linux with AppArmor, add `--apparmor` 
 
 The tests do not run the Supervisor itself. To try the app in Home Assistant, copy the `netdata` directory to
 `/local_apps` on your host and comment out `image` in its `config.yaml`, so that the host builds it.
-You can also open this repository in its devcontainer.
+You can also open this repository in its devcontainer, run `supervisor_run`, and then install the app with
+`ha apps install local_netdata`.

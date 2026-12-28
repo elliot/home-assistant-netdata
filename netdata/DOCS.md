@@ -46,7 +46,11 @@ The app needs broad access to the host to monitor it:
 - `host_pid`, `SYS_PTRACE` and `SYS_ADMIN` let it inspect processes and containers.
 - `host_network` lets it read the host's network interfaces.
 
-It does not ask for Docker API access or full hardware access. An AppArmor profile stops it from mounting
+With protection mode off, this is close to full control of the host for anyone who takes over the app's root
+processes. Netdata itself runs as an unprivileged user, and only its collector plugins and a small naming
+script run as root.
+
+The app does not ask for Docker API access or full hardware access. An AppArmor profile stops it from mounting
 file systems anywhere except at `/sys/fs/cgroup`, where it needs a view of the host's control groups.
 
 ## Limitations

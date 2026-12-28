@@ -42,7 +42,16 @@ If step 3 fails, users see an update that they cannot install yet. Rerun the fai
 To release without such a commit, push an empty one:
 `git commit --allow-empty -m "chore: release 0.2.0" -m "Release-As: 0.2.0"`.
 
-Images are signed with Cosign from the first release after 0.1.2.
+From 0.1.3, images are signed with Cosign and have a signed GitHub attestation of the commit and CI run that built them.
+CI verifies the attestation before it creates the tag and release.
+
+## Who can publish
+
+- Publishing needs a push or merge to `main`, and only the publish jobs get write access to the packages.
+- Commits on `main` must be signed. GitHub signs the ones it creates when you squash or merge a pull request.
+- `main` cannot be force-pushed or deleted. Version tags cannot be moved or deleted, and releases cannot be changed.
+- Anyone with write access to the repository can still publish, and so can apps like Renovate. Give it to as few as
+  possible.
 
 ## CI security
 

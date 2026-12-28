@@ -13,12 +13,17 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check shell scripts
         run: find netdata/rootfs -type f -exec shellcheck {} +
 
       - name: Check Dockerfile
-        run: docker run --rm -i ghcr.io/hadolint/hadolint hadolint - < netdata/Dockerfile
+        env:
+          # renovate: datasource=docker depName=ghcr.io/hadolint/hadolint
+          HADOLINT_VERSION: v2.18.0
+        run: docker run --rm -i "ghcr.io/hadolint/hadolint:${HADOLINT_VERSION}" hadolint - < netdata/Dockerfile
 
   app:
     name: Run app on ${{ matrix.os }}
@@ -30,9 +35,11 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        run: pipx install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Run tests
         run: uv run --locked pytest -v --apparmor

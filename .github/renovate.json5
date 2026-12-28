@@ -1,0 +1,46 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    // Updates versions marked with "# renovate:" in workflows.
+    "customManagers:githubActionsVersions",
+  ],
+  enabledManagers: ["dockerfile", "github-actions", "pep621", "custom.regex"],
+  labels: ["dependencies"],
+  semanticCommits: "enabled",
+
+  // First and third Monday of the month. Cron cannot express "every 14 days".
+  // Fixes for Dependabot alerts ignore this and are raised by the next weekly run.
+  schedule: ["* * 1-7,15-21 * 1"],
+
+  // The workflow runs once a week, so the default of two PRs an hour would hold updates back.
+  prHourlyLimit: 0,
+
+  packageRules: [
+    {
+      matchManagers: ["github-actions", "custom.regex"],
+      groupName: "github actions",
+    },
+    {
+      matchManagers: ["pep621"],
+      groupName: "test dependencies",
+    },
+    {
+      // The app version is the image tag, so every change to the image needs a new one.
+      matchFileNames: ["netdata/Dockerfile"],
+      semanticCommitType: "feat",
+      semanticCommitScope: "netdata",
+      bumpVersions: [
+        {
+          filePatterns: ["netdata/config.yaml"],
+          matchStrings: ['version: "(?<version>[^"]+)"'],
+          bumpType: "{{#if isMajor}}major{{else if isMinor}}minor{{else}}patch{{/if}}",
+        },
+      ],
+      prBodyNotes: [
+        "Before merging, add the new version to `netdata/CHANGELOG.md`. The tests fail until you do.",
+      ],
+    },
+  ],
+}

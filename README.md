@@ -8,6 +8,18 @@ This is an unofficial package. It is not affiliated with Netdata Inc.
 - [Using the app](netdata/DOCS.md)
 - [Publishing the app](PUBLISHING.md)
 
+## Dependency updates
+
+[Renovate](https://docs.renovatebot.com/) runs from GitHub Actions every Monday. It raises updates on the first and
+third Monday of the month. A Netdata update also raises the app version, and you add the changelog entry before you merge.
+
+It needs a repository secret named `RENOVATE_TOKEN`, because the built-in token cannot change workflow files.
+Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository with read and
+write access to **Commit statuses**, **Contents**, **Issues**, **Pull requests** and **Workflows**, and read access to
+**Dependabot alerts**.
+
+To raise updates straight away, run the **Renovate** workflow by hand and select **Raise updates now**.
+
 ## Development
 
 You need Docker and [uv](https://docs.astral.sh/uv/).

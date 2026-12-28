@@ -43,6 +43,8 @@ jobs:
           use-cache: "false"
       # The linters come from uv.lock, which pins every download by hash.
       - run: sfw uv sync --locked --group lint
+      - name: Show what the firewall checked
+        run: jq . "$SFW_JSON_REPORT_PATH"
       - name: Shell scripts
         run: find netdata/rootfs tests/emulate-drives.sh -type f -exec uv run --no-sync shellcheck {} +
       - name: Dockerfile
@@ -106,6 +108,35 @@ jobs:
       - name: Show AppArmor denials
         if: always()
         run: sudo journalctl -k --no-pager | grep -oE 'apparmor="DENIED".*profile="netdata".*' | sort | uniq -c || true
+
+  build:
+    name: Build ${{ matrix.arch }} image
+    # Tries the publishing action before a release depends on it.
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-26.04
+          - arch: aarch64
+            os: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: home-assistant/builder/actions/build-image@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          cache-gha: "false"
+          context: ./netdata
+          cosign: "false"
+          image: ghcr.io/${{ github.repository_owner }}/${{ matrix.arch }}-app-netdata
+          image-tags: test
+          version: test
 
   version:
     name: Check for a new version

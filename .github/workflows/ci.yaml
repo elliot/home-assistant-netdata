@@ -244,6 +244,11 @@ jobs:
         env:
           REF: ${{ needs.version.outputs.image }}:${{ needs.version.outputs.version }}
         run: |
+          # A new tag can take a moment to appear on GHCR.
+          for _ in {1..12}; do
+            docker buildx imagetools inspect "$REF" > /dev/null && break
+            sleep 5
+          done
           platforms=$(docker buildx imagetools inspect --raw "$REF" | jq -r '[.manifests[].platform | select(.os == "linux").architecture] | sort | join(" ")')
           echo "$REF supports: $platforms"
           [[ "$platforms" == "amd64 arm64" ]]

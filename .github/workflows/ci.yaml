@@ -35,8 +35,14 @@ jobs:
         with:
           version: "0.14.0"
           enable-cache: false
+      # This action only installs the firewall release whose checksum it contains.
+      - uses: SocketDev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
+        with:
+          mode: firewall-free
+          shims: "false"
+          use-cache: "false"
       # The linters come from uv.lock, which pins every download by hash.
-      - run: uv sync --locked --group lint
+      - run: sfw uv sync --locked --group lint
       - name: Shell scripts
         run: find netdata/rootfs tests/emulate-drives.sh -type f -exec uv run --no-sync shellcheck {} +
       - name: Dockerfile
@@ -82,13 +88,21 @@ jobs:
         with:
           version: "0.14.0"
           enable-cache: false
+      # This action only installs the firewall release whose checksum it contains.
+      - uses: SocketDev/action@9ba0dc64cc8718a5e775c1cbcad779f4788bf6a6 # v1.4.0
+        with:
+          mode: firewall-free
+          shims: "false"
+          use-cache: "false"
+      # Only the install goes through the firewall, not the network traffic of the tests.
+      - run: sfw uv sync --locked
       - name: Create emulated drives
         run: |
           sudo tests/emulate-drives.sh | tee drives.env
       - name: Run tests
         run: |
           source drives.env
-          uv run --locked pytest -v --apparmor --smart-disk="$SMART_DISK" --nvme-drive="$NVME_DRIVE"
+          uv run --no-sync pytest -v --apparmor --smart-disk="$SMART_DISK" --nvme-drive="$NVME_DRIVE"
       - name: Show AppArmor denials
         if: always()
         run: sudo journalctl -k --no-pager | grep -oE 'apparmor="DENIED".*profile="netdata".*' | sort | uniq -c || true

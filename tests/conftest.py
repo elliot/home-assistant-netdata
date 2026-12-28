@@ -12,6 +12,19 @@ def pytest_addoption(parser):
         help="load apparmor.txt and run the app under it (Linux, needs sudo)",
     )
 
+    parser.addoption("--smart-disk", help="drive to test smart_disks with, such as /dev/sda")
+    parser.addoption("--nvme-drive", help="drive to test nvme_drives with, such as /dev/nvme0")
+
+
+@pytest.fixture
+def smart_disk(request):
+    return request.config.getoption("--smart-disk") or pytest.skip("needs --smart-disk")
+
+
+@pytest.fixture
+def nvme_drive(request):
+    return request.config.getoption("--nvme-drive") or pytest.skip("needs --nvme-drive")
+
 
 @pytest.fixture(scope="session")
 def apparmor(request):

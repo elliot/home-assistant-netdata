@@ -1,0 +1,18 @@
+configuration:
+  hostname:
+    name: Hostname
+    description: Name shown in Netdata. Defaults to the name of the host.
+  lan_access:
+    name: Allow LAN access
+    description: >-
+      Let any device that can reach this host open Netdata on port 19999, without a login.
+      When off, only Home Assistant can connect.
+  telemetry:
+    name: Send usage statistics
+    description: Send anonymous usage statistics to Netdata Inc.
+  cloud_claim_token:
+    name: Netdata Cloud claim token
+    description: Connects this host to your Netdata Cloud space. Leave empty to stay local.
+  cloud_claim_rooms:
+    name: Netdata Cloud room IDs
+    description: Comma-separated rooms to add this host to. Only used with a claim token.

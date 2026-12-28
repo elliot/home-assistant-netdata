@@ -1,0 +1,4 @@
+# https://contributors.home-assistant.io/apps/guides/repository/#create-the-repository
+name: Netdata for Home Assistant
+url: "https://github.com/elliot/home-assistant-netdata"
+maintainer: Elliot Anderson

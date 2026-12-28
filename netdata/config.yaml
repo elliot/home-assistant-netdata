@@ -1,0 +1,39 @@
+# https://contributors.home-assistant.io/apps/reference/configuration/
+name: Netdata
+version: "0.1.0"
+slug: netdata
+description: Real-time monitoring of your Home Assistant host, containers and processes
+url: "https://github.com/elliot/home-assistant-netdata/tree/main/netdata"
+image: "ghcr.io/elliot/app-netdata"
+stage: experimental
+arch:
+  - aarch64
+  - amd64
+startup: services
+# Netdata flushes its database on shutdown.
+timeout: 60
+ingress: true
+ingress_port: 19999
+ingress_stream: true
+panel_icon: mdi:chart-areaspline
+host_network: true
+# Only honoured by the Supervisor when protection mode is off.
+host_pid: true
+privileged:
+  - SYS_ADMIN
+  - SYS_PTRACE
+map:
+  - type: app_config
+    read_only: false
+    path: /etc/netdata
+backup_exclude:
+  - "*/cache"
+options:
+  lan_access: false
+  telemetry: false
+schema:
+  hostname: "str?"
+  lan_access: bool
+  telemetry: bool
+  cloud_claim_token: "password?"
+  cloud_claim_rooms: "str?"

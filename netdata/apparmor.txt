@@ -1,0 +1,38 @@
+#include <tunables/global>
+
+profile netdata flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  file,
+  network,
+  unix,
+  signal,
+  ptrace,
+
+  # Needed by the upstream entrypoint to prepare files and drop to the netdata user.
+  capability chown,
+  capability dac_override,
+  capability fowner,
+  capability fsetid,
+  capability kill,
+  capability setgid,
+  capability setuid,
+  capability setpcap,
+  capability net_raw,
+
+  # Needed by Netdata plugins to inspect host processes and join namespaces.
+  capability sys_admin,
+  capability sys_ptrace,
+  capability sys_chroot,
+  capability dac_read_search,
+
+  # The cgroup view is the only thing this app may mount.
+  mount fstype=cgroup2 -> /sys/fs/cgroup/,
+  mount options=(ro, remount, bind) -> /sys/fs/cgroup/,
+
+  # Same kernel interfaces that Docker's default profile protects.
+  deny @{PROC}/sys/** wklx,
+  deny @{PROC}/sysrq-trigger rwklx,
+  deny @{PROC}/kcore rwklx,
+  deny /sys/** wklx,
+}

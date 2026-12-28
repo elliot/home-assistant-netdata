@@ -1,0 +1,4 @@
+<!-- https://contributors.home-assistant.io/apps/guides/presentation/#changelog -->
+## 0.1.0
+
+- Initial release with Netdata 2.13.1.

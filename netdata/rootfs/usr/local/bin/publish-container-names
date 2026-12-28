@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Records the hostname of every running container for cgroup-name to look up.
+# The Supervisor sets hostnames to the app slug, so they identify containers
+# without giving Netdata the Docker socket, which is root access to the host.
+# Runs as root because the unprivileged netdata user cannot inspect containers.
+set -uo pipefail
+
+readonly NAMES=/run/container-names
+readonly INTERVAL=5
+
+publish() {
+  local cgroup id pid name host_uts
+  host_uts="$(readlink /proc/1/ns/uts)"
+  while read -r cgroup; do
+    [[ "${cgroup}" =~ ([0-9a-f]{64}) ]] || continue
+    id="${BASH_REMATCH[1]}"
+    [[ -e "${NAMES}/${id}" ]] && continue
+    pid="$(head -n 1 "${cgroup}/cgroup.procs" 2>/dev/null)"
+    [[ -n "${pid}" && "$(readlink "/proc/${pid}/ns/uts")" != "${host_uts}" ]] || continue
+    name="$(nsenter --target "${pid}" --uts -- hostname 2>/dev/null)"
+    [[ "${name}" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+    echo "${name}" >"${NAMES}/.${id}" && mv "${NAMES}/.${id}" "${NAMES}/${id}"
+  done < <(find /sys/fs/cgroup -regextype posix-extended -type d \
+    -regex '.*/(docker-)?[0-9a-f]{64}(\.scope)?' 2>/dev/null)
+}
+
+mkdir -p "${NAMES}"
+publish
+[[ "${1:-}" == --once ]] && exit
+while sleep "${INTERVAL}"; do publish; done

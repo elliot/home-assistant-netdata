@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Netdata calls this with a cgroup path to get a display name for it.
+if [[ "$1" =~ ([0-9a-f]{64}) ]]; then
+  cat "/run/container-names/${BASH_REMATCH[1]}" 2>/dev/null && exit
+fi
+exec /usr/libexec/netdata/plugins.d/cgroup-name "$@"

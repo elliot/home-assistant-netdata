@@ -31,13 +31,14 @@ def docker(*args, check=True, stdin=None):
     return result.stdout.strip()
 
 
-def wait_for(condition, message, timeout=90):
+def wait_for(condition, message, timeout=90, logs=None):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if result := condition():
             return result
         time.sleep(1)
-    raise AssertionError(f"timed out waiting for {message}")
+    detail = f"\n{logs()}" if logs else ""
+    raise AssertionError(f"timed out waiting for {message}{detail}")
 
 
 class App:
@@ -77,7 +78,7 @@ class App:
             "run", "--detach", "--name", self.name, "--hostname", "abcd1234-netdata",
             "--security-opt", f"apparmor={profile}", *flags, *self._mounts(), IMAGE,
         )  # fmt: skip
-        wait_for(lambda: self.api("info"), f"{self.name} to answer. Logs:\n{self.logs()}")
+        wait_for(lambda: self.api("info"), f"{self.name} to answer", logs=self.logs)
         return self
 
     def stop(self):

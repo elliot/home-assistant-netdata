@@ -47,7 +47,7 @@ The app needs broad access to the host to monitor it:
 - `host_network` lets it read the host's network interfaces.
 
 It does not ask for Docker API access or full hardware access. An AppArmor profile stops it from mounting
-anything except a read-only view of the host's control groups.
+file systems anywhere except at `/sys/fs/cgroup`, where it needs a view of the host's control groups.
 
 ## Limitations
 

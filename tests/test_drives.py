@@ -32,11 +32,18 @@ def test_reports_nvme_health_of_chosen_drive(make_app, nvme_drive):
     assert "nvme.device_composite_temperature" in contexts
 
 
-def test_cannot_open_drives_that_were_not_chosen(make_app, smart_disk, nvme_drive):
-    app = make_app().start()
+def test_can_open_chosen_disk_only(make_app, smart_disk, nvme_drive):
+    app = make_app(options={"smart_disks": [smart_disk]}).start()
 
-    assert not can_open(app, smart_disk)
+    assert can_open(app, smart_disk)
     assert not can_open(app, nvme_drive)
+
+
+def test_can_open_chosen_nvme_drive_only(make_app, smart_disk, nvme_drive):
+    app = make_app(options={"nvme_drives": [nvme_drive]}).start()
+
+    assert can_open(app, nvme_drive)
+    assert not can_open(app, smart_disk)
 
 
 def test_drive_health_works_in_protection_mode(make_app, smart_disk):

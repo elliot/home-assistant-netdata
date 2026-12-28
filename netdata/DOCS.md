@@ -55,7 +55,7 @@ file systems anywhere except at `/sys/fs/cgroup`, where it needs a view of the h
 
 ## Limitations
 
-- SMART disk health is not available, because it needs full hardware access.
+- SMART disk health is not available yet.
 - Docker health status is not available, because it needs the Docker API.
 - The NetFlow and sFlow collector is off, because it would accept traffic from the whole network.
 

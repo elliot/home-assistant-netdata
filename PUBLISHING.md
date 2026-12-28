@@ -34,6 +34,9 @@ The Supervisor pulls the repository and its images without credentials, so both 
 
 ## Releases
 
+GitHub only runs actions that are pinned to a commit SHA and on the allowlist in **Settings > Actions > General**.
+If you use an action from a new author, add it there first.
+
 A push to `main` publishes the `version` in `config.yaml` if that version is not on GHCR yet. Published versions are
 never overwritten. To release, change the version and the changelog.
 

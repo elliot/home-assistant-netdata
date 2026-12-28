@@ -26,6 +26,7 @@ profile netdata flags=(attach_disconnected,mediate_deleted) {
   capability sys_ptrace,
   capability sys_chroot,
   capability dac_read_search,
+  capability sys_rawio,
 
   # The cgroup view is the only thing this app may mount. Newer kernels create the
   # mount detached and then move it into place, older ones do both in one step.

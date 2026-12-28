@@ -5,6 +5,8 @@ permission removed from the config is also missing in the tests.
 """
 
 import json
+import os
+import stat
 import subprocess
 import time
 import uuid
@@ -41,6 +43,13 @@ def wait_for(condition, message, timeout=90, logs=None):
     raise AssertionError(f"timed out waiting for {message}{detail}")
 
 
+def device_rule(path):
+    """Mirrors Policy.get_cgroups_rule in supervisor/hardware/policy.py."""
+    info = os.stat(path)
+    kind = "b" if stat.S_ISBLK(info.st_mode) else "c"
+    return f"{kind} {os.major(info.st_rdev)}:{os.minor(info.st_rdev)} rwm"
+
+
 class App:
     """One installed app. Its volumes outlive the container, as on a real host."""
 
@@ -54,7 +63,8 @@ class App:
         self.set_options(options or {})
 
     def set_options(self, options):
-        self.write("/data/options.json", json.dumps(CONFIG["options"] | options))
+        self.options = CONFIG["options"] | options
+        self.write("/data/options.json", json.dumps(self.options))
 
     def write(self, path, content):
         docker(
@@ -74,6 +84,9 @@ class App:
             flags.append("--network=host")
         if CONFIG.get("host_pid") and not self.protected:
             flags.append("--pid=host")
+        for key, kind in CONFIG["schema"].items():
+            if isinstance(kind, list) and kind[0].startswith("device"):
+                flags += [f"--device-cgroup-rule={device_rule(d)}" for d in self.options[key]]
         profile = APPARMOR_PROFILE if self.apparmor else "unconfined"
         docker(
             "run", "--detach", "--name", self.name, "--hostname", "abcd1234-netdata",

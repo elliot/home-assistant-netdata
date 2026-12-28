@@ -10,6 +10,16 @@ configuration:
   telemetry:
     name: Send usage statistics
     description: Send anonymous usage statistics to Netdata Inc.
+  smart_disks:
+    name: SATA, SAS and USB drives
+    description: >-
+      Drives to read SMART health from. Choose whole drives, not partitions.
+      This gives the app raw access to them.
+  nvme_drives:
+    name: NVMe drives
+    description: >-
+      NVMe drives to read health from. Choose entries like /dev/nvme0.
+      This gives the app raw access to them.
   cloud_claim_token:
     name: Netdata Cloud claim token
     description: Connects this host to your Netdata Cloud space. Leave empty to stay local.

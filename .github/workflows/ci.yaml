@@ -88,7 +88,7 @@ jobs:
       - name: Run tests
         run: |
           source drives.env
-          uv run --locked pytest -v --apparmor --smart-disk "$SMART_DISK" --nvme-drive "$NVME_DRIVE"
+          uv run --locked pytest -v --apparmor --smart-disk="$SMART_DISK" --nvme-drive="$NVME_DRIVE"
       - name: Show AppArmor denials
         if: always()
         run: sudo journalctl -k --no-pager | grep -oE 'apparmor="DENIED".*profile="netdata".*' | sort | uniq -c || true

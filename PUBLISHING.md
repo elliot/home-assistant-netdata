@@ -36,7 +36,7 @@ Sigstore's public log.
 ## Later releases
 
 The `version` in `config.yaml` is both the image tag and what triggers updates for users. Change it, and the
-changelog, in every release. Renovate can propose Netdata updates if you enable it for the repository.
+changelog, in every release. Renovate proposes Netdata updates twice a month. See **Dependency updates** in `README.md`.
 
 ## Security rating
 

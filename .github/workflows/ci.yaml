@@ -129,7 +129,7 @@ jobs:
           if result=$(docker manifest inspect "$REF" 2>&1); then
             echo "::notice::$REF is already published. Change the version to publish again."
             echo "new=false" >> "$GITHUB_OUTPUT"
-          elif grep -qiE 'manifest unknown|name unknown|not found|denied' <<< "$result"; then
+          elif grep -qiE 'manifest unknown|not found' <<< "$result"; then
             echo "new=true" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Cannot check $REF: $result"

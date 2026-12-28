@@ -1,0 +1,25 @@
+# Netdata for Home Assistant
+
+Home Assistant app repository for [Netdata](https://www.netdata.cloud/), a real-time monitoring agent.
+This is an unofficial package. It is not affiliated with Netdata Inc.
+
+[![Add this repository to your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_store.svg)](https://my.home-assistant.io/redirect/supervisor_store/?repository_url=https%3A%2F%2Fgithub.com%2Felliot%2Fhome-assistant-netdata)
+
+- [Using the app](netdata/DOCS.md)
+- [Publishing the app](PUBLISHING.md)
+
+## Development
+
+You need Docker and [uv](https://docs.astral.sh/uv/).
+
+```shell
+uv run pytest
+```
+
+The tests build the image and run it with the flags the Supervisor would derive from `netdata/config.yaml`,
+on a copy of the Supervisor's network. On Linux with AppArmor, add `--apparmor` to also enforce
+`netdata/apparmor.txt`. CI always does this.
+
+The tests do not run the Supervisor itself. To try the app in Home Assistant, copy the `netdata` directory to
+`/local_apps` on your host and comment out `image` in its `config.yaml`, so that the host builds it.
+You can also open this repository in its devcontainer.

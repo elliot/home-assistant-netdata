@@ -1,7 +1,6 @@
 # Netdata for Home Assistant
 
 Home Assistant app repository for [Netdata](https://www.netdata.cloud/), a real-time monitoring agent.
-This is an unofficial package. It is not affiliated with Netdata Inc.
 
 [![Add this repository to your Home Assistant instance.](https://my.home-assistant.io/badges/supervisor_store.svg)](https://my.home-assistant.io/redirect/supervisor_store/?repository_url=https%3A%2F%2Fgithub.com%2Felliot%2Fhome-assistant-netdata)
 
@@ -36,3 +35,6 @@ The tests do not run the Supervisor itself. To try the app in Home Assistant, co
 `/local_apps` on your host and comment out `image` in its `config.yaml`, so that the host builds it.
 You can also open this repository in its devcontainer, run `supervisor_run`, and then install the app with
 `ha apps install local_netdata`.
+
+> [!NOTE]
+> This is an unofficial package. It is not affiliated with Netdata Inc.

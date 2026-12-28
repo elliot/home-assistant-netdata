@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "enabledManagers": ["dockerfile", "github-actions", "pep621"],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchFileNames": ["netdata/**"],
+      "prBodyNotes": [
+        "Before merging, bump `version` in `netdata/config.yaml` and add a matching entry to `netdata/CHANGELOG.md`."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+name: Test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Check shell scripts
+        run: shellcheck $(grep -rl '^#!/usr/bin/env bash' netdata/rootfs)
+
+      - name: Check Dockerfile
+        run: docker run --rm -i ghcr.io/hadolint/hadolint hadolint - < netdata/Dockerfile
+
+  app:
+    name: Run app on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        run: pipx install uv
+
+      - name: Run tests
+        run: uv run --locked pytest -v --apparmor
+
+      - name: Show AppArmor denials
+        if: always()
+        run: sudo journalctl -k --no-pager | grep 'apparmor="DENIED".*profile="netdata"' | sed 's/.*apparmor=/apparmor=/' | sed -E 's/(pid|audit)[=(][^ ]*//g' | sort | uniq -c || true

@@ -22,7 +22,7 @@ uv run pytest
 
 The tests build the image and run it with the flags the Supervisor would derive from `netdata/config.yaml`,
 on a copy of the Supervisor's network. On Linux with AppArmor, add `--apparmor` to also enforce
-`netdata/apparmor.txt`. To test drive health, add `--smart-disk /dev/sda` or `--nvme-drive /dev/nvme0`.
+`netdata/apparmor.txt`. To test drive health, add `--smart-disk=/dev/sda` or `--nvme-drive=/dev/nvme0`.
 `tests/emulate-drives.sh` creates emulated drives for this on Ubuntu. CI does all of it.
 
 The tests do not run the Supervisor itself. To try the app in Home Assistant, copy the `netdata` directory to

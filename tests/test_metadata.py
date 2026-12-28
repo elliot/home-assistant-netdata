@@ -34,5 +34,6 @@ def test_images_have_the_recommended_shape():
 
 def test_apparmor_file_declares_one_profile():
     # The Supervisor rejects files where this pattern does not match exactly once.
-    profiles = re.findall(r"^profile ([^ ]+).*$", (APP_DIR / "apparmor.txt").read_text(), re.M)
+    profile = (APP_DIR / "apparmor.txt").read_text()
+    profiles = re.findall(r"^profile ([^ ]+).*$", profile, re.MULTILINE)
     assert profiles == [CONFIG["slug"]]

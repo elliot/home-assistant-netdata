@@ -2,3 +2,4 @@
 ## 0.1.0
 
 - Initial release with Netdata 2.13.1.
+- Optional health monitoring for SATA, SAS, USB and NVMe drives.

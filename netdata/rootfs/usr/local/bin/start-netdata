@@ -8,6 +8,7 @@ readonly SUPERVISOR_IP=172.30.32.2
 log() { echo "[app] $*" >&2; }
 
 # Prints nothing for options that are unset, null or false.
+options() { jq -r --arg key "$1" '.[$key] // [] | .[]' /data/options.json; }
 option() { jq -r --arg key "$1" '.[$key] // empty' /data/options.json; }
 
 in_host_pid_namespace() {
@@ -35,8 +36,40 @@ copy_host_identity() {
   done
 }
 
+# The collectors try every drive on the host, so limit them to the chosen ones.
+# These are the stock files. A user's own file in /etc/netdata/go.d wins.
+configure_drive_health() {
+  local -r conf=/usr/lib/netdata/conf.d/go.d
+  local drive device selector="" nvme=""
+  while read -r drive; do
+    device="$(readlink -f "${drive}")"
+    if [[ -e "/sys/block/${device#/dev/}" ]]; then
+      selector+="${device}* "
+    else
+      log "WARNING: ${drive} is not a whole drive, so its SMART health is not monitored."
+    fi
+  done < <(options smart_disks)
+  while read -r drive; do
+    if [[ "${drive}" =~ ^/dev/nvme[0-9]+$ ]]; then
+      nvme=yes
+    else
+      log "WARNING: ${drive} is not an NVMe drive. Choose an entry like /dev/nvme0."
+    fi
+  done < <(options nvme_drives)
+
+  echo "jobs: []" | tee "${conf}/smartctl.conf" >"${conf}/nvme.conf"
+  if [[ -n "${selector}" ]]; then
+    printf 'jobs:\n  - name: smartctl\n    device_selector: "%s"\n' "${selector% }" >"${conf}/smartctl.conf"
+  fi
+  if [[ -n "${nvme}" ]]; then
+    printf 'jobs:\n  - name: nvme\n' >"${conf}/nvme.conf"
+  fi
+}
+
 install -d -o netdata -g netdata -m 0770 /data/lib /data/lib/registry /data/cache
 install -d -o netdata -g netdata -m 0700 /data/lib/cloud.d
+
+configure_drive_health
 
 hostname="$(option hostname)"
 launch=()

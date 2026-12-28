@@ -22,6 +22,8 @@ host_pid: true
 privileged:
   - SYS_ADMIN
   - SYS_PTRACE
+  # Lets smartctl query the drives in smart_disks.
+  - SYS_RAWIO
 map:
   - type: app_config
     read_only: false
@@ -31,9 +33,16 @@ backup_exclude:
 options:
   lan_access: false
   telemetry: false
+  smart_disks: []
+  nvme_drives: []
 schema:
   hostname: "str?"
   lan_access: bool
   telemetry: bool
+  smart_disks:
+    - "device(subsystem=block)"
+  # NVMe health comes from the controller, which has no subsystem filter.
+  nvme_drives:
+    - device
   cloud_claim_token: "password?"
   cloud_claim_rooms: "str?"

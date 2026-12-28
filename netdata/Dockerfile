@@ -1,5 +1,10 @@
 FROM ghcr.io/netdata/netdata:v2.13.1@sha256:e3808ea80418044d58dfa579700b409bb70824043f0db90f2ae9463c352c281b
 
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nvme-cli smartmontools \
+    && rm -rf /var/lib/apt/lists/*
+
 # Netdata reads the host through the /host prefix. With host networking and host
 # PIDs the container's own /proc and /sys already describe the host.
 RUN rm -rf /var/lib/netdata /var/cache/netdata \

@@ -293,8 +293,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          number=$(gh pr list --base main --label "autorelease: pending" --json number,headRefName,isCrossRepository \
-            --jq '.[] | select((.isCrossRepository | not) and (.headRefName | startswith("release-please--"))) | .number')
+          # Not by label, because that uses the search index, which misses new pull requests.
+          number=$(gh pr list --base main --head release-please--branches--main --json number,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | .number')
           if [[ -z "$number" ]]; then
             echo "Nothing to release."
             exit 0

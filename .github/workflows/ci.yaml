@@ -45,8 +45,6 @@ jobs:
           use-cache: "false"
       # The linters come from uv.lock, which pins every download by hash.
       - run: sfw uv sync --locked --group lint
-      - name: Show what the firewall checked
-        run: jq . "$SFW_JSON_REPORT_PATH"
       - name: Shell scripts
         run: find netdata/rootfs tests/emulate-drives.sh -type f -exec uv run --no-sync shellcheck {} +
       - name: Dockerfile

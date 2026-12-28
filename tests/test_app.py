@@ -98,6 +98,16 @@ def test_cannot_write_to_host_cgroups(make_app):
     assert "app-test" not in app.exec("ls", "/sys/fs/cgroup").splitlines()
 
 
+def test_apparmor_blocks_other_mounts(make_app, apparmor):
+    if not apparmor:
+        pytest.skip("needs --apparmor")
+    app = make_app().start()
+
+    app.exec("mount", "-t", "tmpfs", "tmpfs", "/mnt", check=False)
+
+    assert " /mnt " not in app.exec("cat", "/proc/self/mountinfo")
+
+
 def test_protection_mode_still_monitors_the_system(make_app):
     app = make_app(protected=True).start()
 

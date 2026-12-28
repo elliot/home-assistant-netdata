@@ -19,6 +19,7 @@ profile netdata flags=(attach_disconnected,mediate_deleted) {
   capability setuid,
   capability setpcap,
   capability net_raw,
+  capability audit_write,
 
   # Needed by Netdata plugins to inspect host processes and join namespaces.
   capability sys_admin,
@@ -26,8 +27,10 @@ profile netdata flags=(attach_disconnected,mediate_deleted) {
   capability sys_chroot,
   capability dac_read_search,
 
-  # The cgroup view is the only thing this app may mount.
+  # The cgroup view is the only thing this app may mount. Newer kernels create the
+  # mount detached and then move it into place, older ones do both in one step.
   mount fstype=cgroup2 -> /sys/fs/cgroup/,
+  mount options=(rw, move) -> /sys/fs/cgroup/,
   mount options=(ro, remount, bind) -> /sys/fs/cgroup/,
 
   # Same kernel interfaces that Docker's default profile protects.

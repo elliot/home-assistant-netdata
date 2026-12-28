@@ -1,6 +1,6 @@
 # https://contributors.home-assistant.io/apps/reference/configuration/
 name: Netdata
-version: "0.1.1" # x-release-please-version
+version: "0.1.2" # x-release-please-version
 slug: netdata
 description: Real-time monitoring of your Home Assistant host, containers and processes
 url: "https://github.com/elliot/home-assistant-netdata/tree/main/netdata"

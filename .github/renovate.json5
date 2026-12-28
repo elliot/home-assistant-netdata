@@ -29,20 +29,15 @@
       groupName: "test dependencies",
     },
     {
-      // The app version is the image tag, so every change to the image needs a new one.
+      // Both types make release-please raise the app version.
       matchFileNames: ["netdata/Dockerfile"],
-      semanticCommitType: "feat",
+      semanticCommitType: "fix",
       semanticCommitScope: "netdata",
-      bumpVersions: [
-        {
-          filePatterns: ["netdata/config.yaml"],
-          matchStrings: ['version: "(?<version>[^"]+)"'],
-          bumpType: "{{#if isMajor}}major{{else if isMinor}}minor{{else}}patch{{/if}}",
-        },
-      ],
-      prBodyNotes: [
-        "Before merging, add the new version to `netdata/CHANGELOG.md`. The tests fail until you do.",
-      ],
+    },
+    {
+      matchFileNames: ["netdata/Dockerfile"],
+      matchUpdateTypes: ["major", "minor"],
+      semanticCommitType: "feat",
     },
   ],
 }

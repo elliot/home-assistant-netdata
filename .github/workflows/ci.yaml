@@ -216,3 +216,20 @@ jobs:
           platforms=$(docker buildx imagetools inspect --raw "$REF" | jq -r '[.manifests[].platform | select(.os == "linux").architecture] | sort | join(" ")')
           echo "$REF supports: $platforms"
           [[ "$platforms" == "amd64 arm64" ]]
+
+  release:
+    name: Update release
+    needs: [version, publish-image, publish-manifest]
+    # Runs with or without a new version, but never after a failed publish.
+    if: ${{ !failure() && !cancelled() && needs.version.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the release branch, create the tag and the release
+      issues: write # label the release pull request
+      pull-requests: write # open and update the release pull request
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json

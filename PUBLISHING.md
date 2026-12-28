@@ -23,7 +23,8 @@ The Supervisor pulls the repository and its images without credentials, so both 
 
 1. Install the app on a real Home Assistant host. See **Development** in `README.md`.
 2. Make the repository public in **Settings > General**.
-3. Merge a release pull request. This publishes the first signed images.
+3. Release a new version, which publishes the first signed images. If no release pull request is open, push an empty
+   commit to start one: `git commit --allow-empty -m "chore: release 0.2.0" -m "Release-As: 0.2.0"`.
 4. Make the `app-netdata`, `amd64-app-netdata` and `aarch64-app-netdata` packages public in their package settings.
 5. Turn on **Private vulnerability reporting**, **Secret scanning** and **Push protection** in **Settings > Advanced
    Security**. In **Settings > Actions > General**, require approval for all external contributors.

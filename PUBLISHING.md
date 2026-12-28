@@ -12,24 +12,20 @@ appear in their app store. Publishing means making this repository and its image
 | `README.md`, `DOCS.md`, `CHANGELOG.md`, `icon.png`, `logo.png`, translations | Done |
 | Ingress that only accepts the Supervisor's address | Done, tested |
 | Custom AppArmor profile | Done, tested in CI |
-| Pre-built images for `aarch64` and `amd64` | Published by CI to `ghcr.io/elliot/app-netdata`, private for now |
-| Public Git repository | To do |
-| Public container package on GHCR | To do |
+| Pre-built images for `aarch64` and `amd64` | Published by CI to `ghcr.io/elliot/app-netdata` |
+| Public Git repository | Done |
+| Public container package on GHCR | Done |
 | Test on a real Home Assistant installation | To do |
 
 The Supervisor pulls the repository and its images without credentials, so both must be public.
 
-## Making it public
+## Still to do
 
-1. Install the app on a real Home Assistant host. See **Development** in `README.md`.
-2. Make the repository public in **Settings > General**.
-3. Release a new version to publish the first signed images. See **Releases**.
-4. Make the `app-netdata`, `amd64-app-netdata` and `aarch64-app-netdata` packages public in their package settings.
-5. Turn on **Private vulnerability reporting**, **Secret scanning** and **Push protection** in **Settings > Advanced
-   Security**. In **Settings > Actions > General**, require approval for all external contributors.
-6. Add the repository to Home Assistant and install the app from the store.
-7. Remove `stage: experimental` when you are happy with it. Until then, the store shows a warning badge.
-8. Announce it in the [community forum](https://community.home-assistant.io/c/projects/9).
+1. Install the app from the store on a real Home Assistant host.
+2. Make the `amd64-app-netdata` and `aarch64-app-netdata` packages public in their package settings. Home Assistant
+   does not need them, but they let anyone check the images that make up `app-netdata`.
+3. Remove `stage: experimental` when you are happy with it. Until then, the store shows a warning badge.
+4. Announce it in the [community forum](https://community.home-assistant.io/c/projects/9).
 
 ## Releases
 
@@ -46,7 +42,7 @@ If step 3 fails, users see an update that they cannot install yet. Rerun the fai
 To release without such a commit, push an empty one:
 `git commit --allow-empty -m "chore: release 0.2.0" -m "Release-As: 0.2.0"`.
 
-Images are not signed while the repository is private, because signing records its name in Sigstore's public log.
+Images are signed with Cosign from the first release after 0.1.2.
 
 ## CI security
 

@@ -18,7 +18,9 @@ def test_slug_matches_directory():
 
 
 def test_changelog_starts_with_the_current_version():
-    headings = re.findall(r"^## (\S+)", (APP_DIR / "CHANGELOG.md").read_text(), re.MULTILINE)
+    headings = re.findall(
+        r"^###? \[?(\d[\d.]*)", (APP_DIR / "CHANGELOG.md").read_text(), re.MULTILINE
+    )
     assert headings[0] == CONFIG["version"]
 
 

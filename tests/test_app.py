@@ -93,9 +93,11 @@ def test_leaves_host_cgroup_mount_unchanged(make_app):
 def test_cannot_write_to_host_cgroups(make_app):
     app = make_app().start()
 
-    app.exec("mkdir", "/sys/fs/cgroup/app-test", check=False)
+    name = f"app-test-{uuid.uuid4().hex[:8]}"
 
-    assert "app-test" not in app.exec("ls", "/sys/fs/cgroup").splitlines()
+    app.exec("mkdir", f"/sys/fs/cgroup/{name}", check=False)
+
+    assert name not in app.exec("ls", "/sys/fs/cgroup").splitlines()
 
 
 def test_apparmor_blocks_other_mounts(make_app, apparmor):

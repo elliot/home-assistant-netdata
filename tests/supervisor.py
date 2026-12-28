@@ -63,7 +63,8 @@ class App:
         )  # fmt: skip
 
     def _mounts(self):
-        return [f"--volume={v}:{path}" for path, v in self.volumes.items()]
+        # The Supervisor mounts empty host folders, so do not pre-fill them from the image.
+        return [f"--volume={v}:{path}:nocopy" for path, v in self.volumes.items()]
 
     def start(self):
         flags = [f"--cap-add={cap}" for cap in CONFIG.get("privileged", [])]
@@ -76,7 +77,9 @@ class App:
         profile = APPARMOR_PROFILE if self.apparmor else "unconfined"
         docker(
             "run", "--detach", "--name", self.name, "--hostname", "abcd1234-netdata",
-            "--security-opt", f"apparmor={profile}", *flags, *self._mounts(), IMAGE,
+            "--security-opt", "seccomp=unconfined", "--security-opt", f"apparmor={profile}",
+            "--mount", "type=bind,src=/dev,dst=/dev,readonly,bind-recursive=writable",
+            "--tmpfs", "/dev/shm", *flags, *self._mounts(), IMAGE,
         )  # fmt: skip
         wait_for(lambda: self.api("info"), f"{self.name} to answer", logs=self.logs)
         return self

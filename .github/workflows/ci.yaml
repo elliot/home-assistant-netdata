@@ -1,0 +1,204 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # The app linter follows changes in Home Assistant, so run it without commits too.
+    - cron: "0 5 * * 1"
+
+permissions: {}
+
+# Naming the shell turns on pipefail.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never interrupt a push to main, it may be publishing.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      # The linters come from uv.lock, which pins every download by hash.
+      - run: uv sync --locked --group lint
+      - name: Shell scripts
+        run: find netdata/rootfs tests/emulate-drives.sh -type f -exec uv run --no-sync shellcheck {} +
+      - name: Dockerfile
+        run: uv run --no-sync hadolint netdata/Dockerfile
+      - name: Python
+        run: |
+          uv run --no-sync ruff check
+          uv run --no-sync ruff format --check
+      - name: Workflow syntax
+        run: uv run --no-sync actionlint
+      - name: Workflow security
+        run: uv run --no-sync zizmor --offline --persona auditor .github
+
+  lint-app:
+    name: App linter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: frenck/action-addon-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21
+        with:
+          path: ./netdata
+
+  test:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - name: Create emulated drives
+        run: |
+          sudo tests/emulate-drives.sh | tee drives.env
+      - name: Run tests
+        run: |
+          source drives.env
+          uv run --locked pytest -v --apparmor --smart-disk "$SMART_DISK" --nvme-drive "$NVME_DRIVE"
+      - name: Show AppArmor denials
+        if: always()
+        run: sudo journalctl -k --no-pager | grep -oE 'apparmor="DENIED".*profile="netdata".*' | sort | uniq -c || true
+
+  version:
+    name: Check for a new version
+    needs: [static, lint-app, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the repository
+      packages: read # look up published versions
+    outputs:
+      image: ${{ steps.app.outputs.image }}
+      version: ${{ steps.app.outputs.version }}
+      name: ${{ steps.app.outputs.name }}
+      description: ${{ steps.app.outputs.description }}
+      new: ${{ steps.registry.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read config.yaml
+        id: app
+        run: |
+          for key in image version name description; do
+            echo "$key=$(yq -r ".$key" netdata/config.yaml | tr -d '\r\n')" >> "$GITHUB_OUTPUT"
+          done
+      - name: Look for the version on GHCR
+        id: registry
+        env:
+          ACTOR: ${{ github.actor }}
+          REF: ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker login ghcr.io --username "$ACTOR" --password-stdin <<< "$TOKEN"
+          if result=$(docker manifest inspect "$REF" 2>&1); then
+            echo "::notice::$REF is already published. Change the version to publish again."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          elif grep -qiE 'manifest unknown|name unknown|not found|denied' <<< "$result"; then
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Cannot check $REF: $result"
+            exit 1
+          fi
+
+  publish-image:
+    name: Publish ${{ matrix.arch }} image
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+      packages: write # push the image
+      id-token: write # sign the image
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-24.04
+          - arch: aarch64
+            os: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: home-assistant/builder/actions/build-image@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          # A cache written by another run could end up in the published image.
+          cache-gha: "false"
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          context: ./netdata
+          # Signing writes the repository name to a public log.
+          cosign: ${{ !github.event.repository.private }}
+          image: ghcr.io/${{ github.repository_owner }}/${{ matrix.arch }}-app-netdata
+          image-tags: |
+            ${{ needs.version.outputs.version }}
+            latest
+          labels: |
+            io.hass.type=app
+            io.hass.name=${{ needs.version.outputs.name }}
+            io.hass.description=${{ needs.version.outputs.description }}
+          push: "true"
+          version: ${{ needs.version.outputs.version }}
+
+  publish-manifest:
+    name: Publish multi-arch image
+    needs: [version, publish-image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write # push the manifest
+      id-token: write # sign the manifest
+    steps:
+      - uses: home-assistant/builder/actions/publish-multi-arch-manifest@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
+        with:
+          architectures: '["amd64", "aarch64"]'
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          cosign: ${{ !github.event.repository.private }}
+          image-name: app-netdata
+          image-tags: |
+            ${{ needs.version.outputs.version }}
+            latest
+      - name: Verify the published image
+        env:
+          REF: ${{ needs.version.outputs.image }}:${{ needs.version.outputs.version }}
+        run: |
+          platforms=$(docker buildx imagetools inspect --raw "$REF" | jq -r '[.manifests[].platform | select(.os == "linux").architecture] | sort | join(" ")')
+          echo "$REF supports: $platforms"
+          [[ "$platforms" == "amd64 arm64" ]]

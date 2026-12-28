@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Translates the app options into Netdata settings, then hands over to the
+# entrypoint of the upstream image.
+set -euo pipefail
+
+readonly SUPERVISOR_IP=172.30.32.2
+
+log() { echo "[app] $*" >&2; }
+
+# Prints nothing for options that are unset, null or false.
+option() { jq -r --arg key "$1" '.[$key] // empty' /data/options.json; }
+
+in_host_pid_namespace() {
+  [[ "$(readlink /proc/1/ns/mnt)" != "$(readlink /proc/self/ns/mnt)" ]]
+}
+
+# A cgroup2 mount only shows the whole host when it is made from the host's
+# cgroup namespace. Such a mount also resets the options of the host's own
+# mount, so the current ones are passed back in.
+mount_host_cgroups() {
+  local options
+  options="$(awk '$5 == "/sys/fs/cgroup" && $(NF-2) == "cgroup2" { print $NF }' /proc/1/mountinfo)"
+  if [[ -z "${options}" ]]; then
+    log "WARNING: the host does not use cgroup v2, so containers are not monitored."
+    return
+  fi
+  nsenter --target 1 --cgroup -- mount -t cgroup2 -o "${options}" cgroup2 /sys/fs/cgroup
+  mount -o remount,bind,ro /sys/fs/cgroup
+}
+
+copy_host_identity() {
+  local file
+  for file in os-release passwd group; do
+    cat "/proc/1/root/etc/${file}" >"/host/etc/${file}" || log "WARNING: cannot read /etc/${file} of the host."
+  done
+}
+
+install -d -o netdata -g netdata -m 0770 /data/lib /data/lib/registry /data/cache
+install -d -o netdata -g netdata -m 0700 /data/lib/cloud.d
+
+hostname="$(option hostname)"
+launch=()
+if in_host_pid_namespace; then
+  mount_host_cgroups
+  copy_host_identity
+  hostname="${hostname:-$(nsenter --target 1 --uts -- hostname)}"
+  publish-container-names --once
+  publish-container-names &
+  launch=(nsenter --target 1 --cgroup --)
+else
+  log "WARNING: protection mode is on. Host processes and containers are not monitored."
+  log "WARNING: turn off 'Protection mode' on the app page and restart to see them."
+fi
+
+if [[ -n "$(option telemetry)" ]]; then
+  rm -f /etc/netdata/.opt-out-from-anonymous-statistics
+else
+  export DISABLE_TELEMETRY=1
+fi
+
+clients="localhost ${SUPERVISOR_IP}"
+if [[ -n "$(option lan_access)" ]]; then
+  clients="localhost *"
+fi
+
+claim_token="$(option cloud_claim_token)"
+if [[ -n "${claim_token}" ]]; then
+  export NETDATA_CLAIM_URL=https://app.netdata.cloud
+  export NETDATA_CLAIM_TOKEN="${claim_token}"
+  NETDATA_CLAIM_ROOMS="$(option cloud_claim_rooms)"
+  export NETDATA_CLAIM_ROOMS
+fi
+
+# With host networking the NetFlow plugin would accept packets from the whole LAN.
+exec "${launch[@]}" /usr/sbin/run.sh \
+  -W set plugins netflow no \
+  -W set global hostname "${hostname:-homeassistant}" \
+  -W set web "allow connections from" "${clients}" \
+  -W set plugin:cgroups "script to get cgroup names" /usr/local/libexec/cgroup-name

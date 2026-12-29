@@ -68,6 +68,8 @@ configure_drive_health() {
 
 install -d -o netdata -g netdata -m 0770 /data/lib /data/lib/registry /data/cache
 install -d -o netdata -g netdata -m 0700 /data/lib/cloud.d
+# Netdata logs an error every minute while this folder is missing.
+mkdir -p /etc/netdata/scripts.d
 
 configure_drive_health
 

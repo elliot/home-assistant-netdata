@@ -164,6 +164,18 @@ def test_user_configuration_is_applied(make_app):
     assert app.api("chart?chart=system.cpu")["update_every"] == 3
 
 
+def test_finds_every_configuration_folder_it_watches(make_app):
+    app = make_app().start()
+    wait_for(
+        lambda: app.exec("pidof", "scripts.d.plugin", check=False),
+        "the scripts.d plugin",
+        logs=app.logs,
+    )
+    app.wait_for_chart("system.cpu")
+
+    assert "start watching '/etc/netdata" not in app.logs()
+
+
 def test_hostname_option(make_app):
     app = make_app(options={"hostname": "attic-pi"}).start()
 
